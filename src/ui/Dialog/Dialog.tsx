@@ -1,45 +1,34 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import * as RadixDialog from '@radix-ui/react-dialog'
 import './Dialog.css'
 
 type Props = {
   open: boolean
   onClose: () => void
-  className: string
-  labelledBy: string
+  title: string
+  // modal — окно по центру, drawer — панель справа
+  variant: 'modal' | 'drawer'
   children: ReactNode
 }
 
-// Обёртка над нативным <dialog>: открытием управляет состояние из вьюмодели,
-// Esc и клик по фону закрывают окно через onClose
-export function Dialog({ open, onClose, className, labelledBy, children }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    else if (!open && dialog.open) dialog.close()
-  }, [open])
-
+// Модальное окно на Radix Dialog. Рендерится в портал с обычным z-index
+// (а не в top layer, как нативный <dialog>), поэтому тостеры остаются поверх.
+// Esc, клик по фону и крестик закрывают окно через onClose.
+export function Dialog({ open, onClose, title, variant, children }: Props) {
   return (
-    <dialog
-      ref={ref}
-      className={className}
-      aria-labelledby={labelledBy}
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
-    >
-      <div className="dialog-body">{children}</div>
-    </dialog>
-  )
-}
-
-export function CloseButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="dialog-close" onClick={onClick} aria-label="Закрыть">
-      ×
-    </button>
+    <RadixDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="dialog-overlay" />
+        <RadixDialog.Content className={`dialog ${variant}`} aria-describedby={undefined}>
+          <header className="dialog-header">
+            <RadixDialog.Title className="dialog-title">{title}</RadixDialog.Title>
+            <RadixDialog.Close className="dialog-close" aria-label="Закрыть">
+              ×
+            </RadixDialog.Close>
+          </header>
+          {children}
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   )
 }

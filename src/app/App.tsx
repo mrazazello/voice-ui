@@ -15,7 +15,7 @@ function App() {
       </section>
       <hr className="divider" />
       <VoiceInput />
-      <Toaster position="top-center" theme="system" richColors closeButton />
+      <Toaster position="top-center" theme="system" richColors />
     </main>
   )
 }

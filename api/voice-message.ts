@@ -2,17 +2,19 @@
 // Принимает multipart/form-data (нужно хотя бы одно из полей):
 //   audio — запись голоса, фронт присылает WAV (моно, 16 кГц, 16 бит)
 //   text  — текст из поля ввода
+//   today — текущая дата пользователя (YYYY-MM-DD) для относительных дат, необязательно
 // Отвечает командой для UI: { command, param, reply }
 import { GoogleGenAI } from '@google/genai'
 import type { Interactions } from '@google/genai'
 import {
   MODEL,
+  buildSystemInstruction,
   generationConfig,
   parseCommand,
   safetySettings,
-  systemInstruction,
   tools,
 } from './_lib/assistant.js'
+import { isIsoDate, toIsoDate } from '../shared/dates.js'
 
 // Лимит тела запроса у Vercel Functions — 4.5 МБ
 const MAX_AUDIO_SIZE = 4 * 1024 * 1024
@@ -40,6 +42,8 @@ export async function POST(request: Request) {
   const audio = form.get('audio')
   const text = form.get('text')
   const message = typeof text === 'string' ? text.trim() : ''
+  const clientToday = form.get('today')
+  const today = isIsoDate(clientToday) ? clientToday : toIsoDate(new Date())
 
   if (audio !== null) {
     if (!(audio instanceof File)) {
@@ -76,7 +80,7 @@ export async function POST(request: Request) {
       model: MODEL,
       // В API v1 содержимое запроса передаётся шагом user_input
       input: [{ type: 'user_input', content }],
-      system_instruction: systemInstruction,
+      system_instruction: buildSystemInstruction(today),
       tools,
       safety_settings: safetySettings,
       generation_config: generationConfig,

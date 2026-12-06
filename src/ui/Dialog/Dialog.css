@@ -1,25 +1,32 @@
-/* Общие стили модалки и дравера (нативный <dialog>) */
-.modal,
-.drawer {
-  padding: 0;
+/* Общие стили модалки и дравера (Radix Dialog, рендерится в портал вне #root) */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.4);
+  animation: overlay-in 0.2s ease-out;
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.dialog {
+  position: fixed;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  box-sizing: border-box;
   border: 1px solid var(--border);
   color: var(--text);
   background: var(--bg);
   box-shadow: var(--shadow);
   text-align: left;
-
-  &::backdrop {
-    background: rgba(0, 0, 0, 0.4);
-  }
-}
-
-.dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  height: 100%;
-  padding: 20px;
-  box-sizing: border-box;
+  outline: none;
 }
 
 .dialog-header {
@@ -27,13 +34,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
 
-  h2 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: var(--text-h);
-  }
+.dialog-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-h);
 }
 
 .dialog-close {
@@ -51,5 +58,10 @@
   &:hover {
     color: var(--text-h);
     background: var(--accent-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }

@@ -1,12 +1,14 @@
 import { makeAutoObservable } from 'mobx'
 import { COMMANDS } from '../../../shared/commands'
+import { toIsoDate } from '../../../shared/dates'
 import { commandBus } from '../../lib/commandBus'
 import { notify } from '../../lib/notify'
 
 export type DocumentDraft = { title: string; date: string; description: string }
 
-const today = () => new Date().toISOString().slice(0, 10)
-const emptyDraft = (): DocumentDraft => ({ title: '', date: today(), description: '' })
+const emptyDraft = (): DocumentDraft => ({ title: '', date: toIsoDate(new Date()), description: '' })
+
+type DraftPrefill = { [K in keyof DocumentDraft]?: string | null }
 
 export class DocCreateViewModel {
   isOpen = false
@@ -20,8 +22,13 @@ export class DocCreateViewModel {
     return this.draft.title.trim().length > 0
   }
 
-  open() {
-    this.draft = emptyDraft()
+  // prefill — поля из голосовой команды; незаданные остаются по умолчанию
+  open(prefill: DraftPrefill = {}) {
+    const draft = emptyDraft()
+    if (prefill.title) draft.title = prefill.title
+    if (prefill.date) draft.date = prefill.date
+    if (prefill.description) draft.description = prefill.description
+    this.draft = draft
     this.isOpen = true
   }
 
@@ -43,7 +50,9 @@ export class DocCreateViewModel {
   // Подписка на голосовые команды; возвращает функцию отписки
   subscribe() {
     const unsubscribers = [
-      commandBus.subscribe(COMMANDS.createDocument, this.open),
+      commandBus.subscribe(COMMANDS.createDocument, ({ title, date, description }) =>
+        this.open({ title, date, description }),
+      ),
       // Список документов открывается поверх — модалку закрываем
       commandBus.subscribe(COMMANDS.showDocuments, this.close),
     ]

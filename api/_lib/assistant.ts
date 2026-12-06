@@ -42,6 +42,34 @@ const commandWithoutParam = (name: string, description: string): Interactions.To
   },
 })
 
+const createDocumentTool: Interactions.Tool = {
+  name: COMMANDS.createDocument,
+  type: 'function',
+  description:
+    'Open the "create document" modal and prefill the form. Call when the user asks to create/add/write a new document (создай документ, новый документ, добавь документ). Fill only the fields the user actually dictated, omit the rest.',
+  parameters: {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'Document title, if the user named it (заголовок, название). Start with a capital letter.',
+      },
+      date: {
+        type: 'string',
+        description:
+          'Document date in YYYY-MM-DD, if the user named it. Resolve relative dates (сегодня, завтра, в пятницу, 5 декабря) using the current date from the system instruction.',
+      },
+      description: {
+        type: 'string',
+        description: 'Document description, if the user dictated it (описание, текст). Start with a capital letter.',
+      },
+      reply: { type: 'string', description: REPLY_DESCRIPTION },
+    },
+    required: ['reply'],
+    propertyOrdering: ['title', 'date', 'description', 'reply'],
+  },
+}
+
 const locationList = LOCATIONS.map(({ slug, name }) => `${name} (${slug})`).join(', ')
 
 export const tools: Interactions.Tool[] = [
@@ -51,10 +79,7 @@ export const tools: Interactions.Tool[] = [
     'Location slug. Omit if the city is not named or not in the list.',
     LOCATIONS.map(({ slug }) => slug),
   ),
-  commandWithoutParam(
-    COMMANDS.createDocument,
-    'Open the "create document" modal. Call when the user asks to create/add/write a new document (создай документ, новый документ, добавь документ).',
-  ),
+  createDocumentTool,
   commandWithoutParam(
     COMMANDS.showDocuments,
     'Open the drawer with the list of documents. Call when the user asks to show/open/view documents (посмотри документы, покажи документы, список документов).',
@@ -83,7 +108,10 @@ export const generationConfig: Interactions.CreateModelInteractionParamsNonStrea
 
 const locationLines = LOCATIONS.map(({ slug, name }) => `   - \`${slug}\` (${name})`).join('\n')
 
-export const systemInstruction = `Ты - голосовой и текстовый ассистент для управления пользовательским интерфейсом (UI). Твоя задача - проанализировать запрос пользователя (текст или аудио), сопоставить его с доступными командами и вызвать ровно одну функцию.
+// today — текущая дата пользователя (YYYY-MM-DD), нужна для «завтра», «в пятницу» и т.п.
+export const buildSystemInstruction = (today: string) => `Сегодня ${today}.
+
+Ты - голосовой и текстовый ассистент для управления пользовательским интерфейсом (UI). Твоя задача - проанализировать запрос пользователя (текст или аудио), сопоставить его с доступными командами и вызвать ровно одну функцию.
 
 ### Правила работы:
 1. Сначала определи действие (команду), затем значение (\`param\`), если команда его принимает.
@@ -100,7 +128,12 @@ export const systemInstruction = `Ты - голосовой и текстовы�
    Допустимые значения \`param\`:
 ${locationLines}
 
-2. \`create-document\` - открыть окно создания документа («создай документ»). Без \`param\`.
+2. \`create-document\` - открыть окно создания документа и заполнить форму («создай документ»).
+   Необязательные параметры - передавай только те, что пользователь назвал:
+   - \`title\` - заголовок;
+   - \`date\` - дата в формате YYYY-MM-DD; относительные даты («завтра», «в пятницу») вычисляй от сегодняшней;
+   - \`description\` - описание.
+   Пример: «создай документ отчёт за ноябрь на завтра, описание итоги месяца» → \`create-document\` с title «Отчёт за ноябрь», date завтрашнего дня, description «Итоги месяца».
 
 3. \`show-documents\` - открыть список документов («посмотри документы»). Без \`param\`.
 
@@ -119,20 +152,20 @@ export function parseCommand(steps: Interactions.Step[] | undefined): VoiceComma
 
   const call = allSteps.find((step) => step.type === 'function_call')
   if (call?.type === 'function_call') {
-    const { param, reply } = call.arguments ?? {}
+    const args = call.arguments ?? {}
     return {
-      ...toVoiceCommand(call.name, param),
-      reply: typeof reply === 'string' && reply ? reply : text || null,
+      ...toVoiceCommand(call.name, args),
+      reply: typeof args.reply === 'string' && args.reply ? args.reply : text || null,
     }
   }
 
   const json = text.match(/\{[\s\S]*\}/)?.[0]
   if (json) {
     try {
-      const parsed = JSON.parse(json) as { command?: unknown; param?: unknown; reply?: unknown }
+      const parsed = JSON.parse(json) as Record<string, unknown>
       if (typeof parsed.command === 'string') {
         return {
-          ...toVoiceCommand(parsed.command, parsed.param),
+          ...toVoiceCommand(parsed.command, parsed),
           reply: typeof parsed.reply === 'string' ? parsed.reply : null,
         }
       }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { observer } from 'mobx-react-lite'
-import { CloseButton, Dialog } from '../../ui/Dialog/Dialog'
+import { Dialog } from '../../ui/Dialog/Dialog'
 import { DocCreateViewModel } from './DocCreateViewModel'
 import './DocCreate.css'
 
@@ -17,20 +17,16 @@ export const DocCreate = observer(function DocCreate() {
 
   return (
     <>
-      <button type="button" className="button primary" onClick={vm.open}>
+      <button type="button" className="button primary" onClick={() => vm.open()}>
         Создать документ
       </button>
 
       <Dialog
         open={vm.isOpen}
         onClose={vm.close}
-        className="modal"
-        labelledBy="create-document-title"
+        title="Новый документ"
+        variant="modal"
       >
-        <header className="dialog-header">
-          <h2 id="create-document-title">Новый документ</h2>
-          <CloseButton onClick={vm.close} />
-        </header>
         <form className="document-form" onSubmit={handleSave}>
           <label className="field">
             <span className="field-label">Заголовок</span>

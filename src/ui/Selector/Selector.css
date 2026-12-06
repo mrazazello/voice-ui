@@ -43,7 +43,7 @@
 
 /* Выпадающий список рендерится в портале, вне #root */
 .select-content {
-  z-index: 50;
+  z-index: 200;
   width: var(--radix-select-trigger-width);
   max-height: min(320px, var(--radix-select-content-available-height));
   overflow: hidden;

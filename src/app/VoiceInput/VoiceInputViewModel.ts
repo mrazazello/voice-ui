@@ -1,5 +1,6 @@
 import { makeAutoObservable, observableRef, runInAction } from 'mobx'
 import type { VoiceCommandResponse } from '../../../shared/commands'
+import { toIsoDate } from '../../../shared/dates'
 import { commandBus } from '../../lib/commandBus'
 import { toWav } from '../../lib/toWav'
 import { notify } from '../../lib/notify'
@@ -93,6 +94,8 @@ export class VoiceInputViewModel {
 
     const form = new FormData()
     if (this.audio) form.append('audio', this.audio, 'voice-message.wav')
+    // Модели нужна дата пользователя, чтобы понимать «завтра», «в пятницу»
+    form.append('today', toIsoDate(new Date()))
 
     try {
       const response = await fetch('/api/voice-message', { method: 'POST', body: form })
