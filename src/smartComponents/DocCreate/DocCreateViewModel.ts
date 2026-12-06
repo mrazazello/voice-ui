@@ -1,7 +1,7 @@
 import { makeAutoObservable } from 'mobx'
 import { COMMANDS } from '../../../shared/commands'
 import { commandBus } from '../../lib/commandBus'
-import { notify } from '../../notify'
+import { notify } from '../../lib/notify'
 
 export type DocumentDraft = { title: string; date: string; description: string }
 

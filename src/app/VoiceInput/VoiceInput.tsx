@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { observer } from 'mobx-react-lite'
-import { Waveform } from '../../Waveform'
+import { Waveform } from '../../ui/Waveform/Waveform'
 import { VoiceInputViewModel } from './VoiceInputViewModel'
 import './VoiceInput.css'
 

@@ -2,7 +2,7 @@ import { makeAutoObservable, observableRef, runInAction } from 'mobx'
 import type { VoiceCommandResponse } from '../../../shared/commands'
 import { commandBus } from '../../lib/commandBus'
 import { toWav } from '../../lib/toWav'
-import { notify } from '../../notify'
+import { notify } from '../../lib/notify'
 
 // Vercel Functions принимают тело до 4.5 МБ; WAV 16 кГц/16 бит ≈ 32 КБ/с
 const MAX_DURATION_MS = 120_000
@@ -90,7 +90,6 @@ export class VoiceInputViewModel {
 
     this.status = 'sending'
     this.lastCommand = null
-    notify.sending()
 
     const form = new FormData()
     if (this.audio) form.append('audio', this.audio, 'voice-message.wav')
@@ -115,7 +114,7 @@ export class VoiceInputViewModel {
       runInAction(() => {
         this.status = 'idle'
       })
-      notify.sendFailed(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
+      notify.error(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
     }
   }
 
