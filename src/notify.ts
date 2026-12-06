@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import type { UiCommand } from './VoiceInputViewModel'
+import { COMMANDS, type VoiceCommandResponse } from '../shared/commands'
 
 const SENDING_TOAST_ID = 'sending'
 
@@ -7,6 +7,10 @@ const SENDING_TOAST_ID = 'sending'
 export const notify = {
   error(message: string) {
     toast.error(message)
+  },
+
+  success(message: string) {
+    toast.success(message)
   },
 
   sending() {
@@ -17,15 +21,20 @@ export const notify = {
     toast.error(message, { id: SENDING_TOAST_ID })
   },
 
-  command({ command, param, reply }: UiCommand) {
+  // handled — нашёлся ли на экране компонент, который выполнил команду
+  command(response: VoiceCommandResponse, handled: boolean) {
     const options = { id: SENDING_TOAST_ID }
-    if (command === 'unknown') {
+    const { reply } = response
+    if (response.command === COMMANDS.unknown) {
       toast.warning(reply ?? 'Команда не распознана', options)
-    } else if (param === null && command !== 'reset-ui') {
+    } else if (response.command === COMMANDS.changeLocation && response.param === null) {
       // Команда понятна, но значение нужно уточнить
       toast.info(reply ?? 'Уточните запрос', options)
+    } else if (!handled) {
+      toast.warning('Эта команда недоступна на текущем экране', options)
     } else {
       toast.success(reply ?? 'Готово', options)
     }
   },
+
 }

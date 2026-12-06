@@ -1,6 +1,8 @@
 // Настройки модели для голосового управления UI.
 // Файлы в папках с "_" Vercel не превращает в отдельные эндпоинты.
 import type { Interactions } from '@google/genai'
+import { COMMANDS, toVoiceCommand, type VoiceCommandResponse } from '../../shared/commands.js'
+import { LOCATIONS } from '../../shared/locations.js'
 
 export const MODEL = 'models/gemini-3.5-flash-lite'
 
@@ -40,28 +42,25 @@ const commandWithoutParam = (name: string, description: string): Interactions.To
   },
 })
 
+const locationList = LOCATIONS.map(({ slug, name }) => `${name} (${slug})`).join(', ')
+
 export const tools: Interactions.Tool[] = [
   commandWithParam(
-    'change-location',
-    'Select location in the global dropdown. ALWAYS call this function when the user asks to select/change/show a location or city, even if the city is not named or is not in the allowed list. Allowed: Петрозаводск (petrozavodsk), Москва (moscow), Санкт-Петербург (saint-petersburg), Тбилиси (tbilisi). If the city is missing or not allowed, omit param and ask the user to clarify in reply.',
+    COMMANDS.changeLocation,
+    `Select location in the global dropdown. ALWAYS call this function when the user asks to select/change/show a location or city, even if the city is not named or is not in the allowed list. Allowed: ${locationList}. If the city is missing or not allowed, omit param and ask the user to clarify in reply.`,
     'Location slug. Omit if the city is not named or not in the list.',
-    ['petrozavodsk', 'moscow', 'saint-petersburg', 'tbilisi'],
+    LOCATIONS.map(({ slug }) => slug),
   ),
-  commandWithParam(
-    'set-filter',
-    'Apply status filter on the current page. ALWAYS call this function when the user asks to filter, even if the value is unclear. Allowed: active (активные, в работе), archived (архивные, закрытые), all (все). If the value is missing or not allowed, omit param and ask to clarify in reply.',
-    'Filter value. Omit if not named or not in the list.',
-    ['active', 'archived', 'all'],
-  ),
-  commandWithParam(
-    'navigate',
-    'Navigate to an application section. ALWAYS call this function when the user asks to open/go to a section, even if the section is unclear. Allowed: dashboard (главная, дашборд, сводка), settings (настройки, профиль), reports (отчеты, аналитика). If the section is missing or not allowed, omit param and ask to clarify in reply.',
-    'Target section slug. Omit if not named or not in the list.',
-    ['dashboard', 'settings', 'reports'],
-  ),
-  commandWithoutParam('reset-ui', 'Reset all filters and return UI to default state.'),
   commandWithoutParam(
-    'unknown',
+    COMMANDS.createDocument,
+    'Open the "create document" modal. Call when the user asks to create/add/write a new document (создай документ, новый документ, добавь документ).',
+  ),
+  commandWithoutParam(
+    COMMANDS.showDocuments,
+    'Open the drawer with the list of documents. Call when the user asks to show/open/view documents (посмотри документы, покажи документы, список документов).',
+  ),
+  commandWithoutParam(
+    COMMANDS.unknown,
     'Call ONLY when the requested action itself is not one of the supported commands (for example "создай кейс", "удали пользователя") or the request is not about controlling the UI. Do NOT call it when the action is supported but its value is missing or unknown - call that command without param instead.',
   ),
 ]
@@ -82,48 +81,34 @@ export const generationConfig: Interactions.CreateModelInteractionParamsNonStrea
   tool_choice: 'any',
 }
 
+const locationLines = LOCATIONS.map(({ slug, name }) => `   - \`${slug}\` (${name})`).join('\n')
+
 export const systemInstruction = `Ты - голосовой и текстовый ассистент для управления пользовательским интерфейсом (UI). Твоя задача - проанализировать запрос пользователя (текст или аудио), сопоставить его с доступными командами и вызвать ровно одну функцию.
 
 ### Правила работы:
-1. Сначала определи действие (команду), затем значение (\`param\`).
+1. Сначала определи действие (команду), затем значение (\`param\`), если команда его принимает.
 2. Если действие поддерживается, ВСЕГДА вызывай эту команду - даже если значение не названо, неразборчиво или его нет в справочнике. В этом случае не передавай \`param\`, а в \`reply\` вежливо попроси уточнить и перечисли допустимые варианты.
-   Пример: «выбери локацию Берлин» → \`change-location\` без \`param\`, reply: «Локация Берлин недоступна. Выберите: Петрозаводск, Москва, Санкт-Петербург или Тбилиси».
+   Пример: «выбери локацию Берлин» → \`change-location\` без \`param\`, reply: «Локация Берлин недоступна, выберите город из списка».
 3. \`unknown\` вызывай ТОЛЬКО когда само действие не поддерживается или запрос не про управление интерфейсом.
    Пример: «создай кейс» → \`unknown\`, reply: «Такой команды нет».
 4. Нормализуй \`param\` к системным идентификаторам (slugs) в нижнем регистре на латинице согласно справочнику ниже.
 5. \`reply\` - одно короткое предложение на языке пользователя для озвучки или тоста в UI.
 
-### Доступные UI-команды и справочник значений:
+### Доступные UI-команды:
 
-1. \`change-location\` - выбор локации в глобальном выпадающем списке.
-   - \`petrozavodsk\` (Петрозаводск)
-   - \`moscow\` (Москва)
-   - \`saint-petersburg\` (Санкт-Петербург)
-   - \`tbilisi\` (Тбилиси)
+1. \`change-location\` - выбор локации в выпадающем списке («выбери локацию …»).
+   Допустимые значения \`param\`:
+${locationLines}
 
-2. \`set-filter\` - применение фильтра на текущей странице.
-   - \`active\` (активные, в работе)
-   - \`archived\` (архивные, закрытые)
-   - \`all\` (все)
+2. \`create-document\` - открыть окно создания документа («создай документ»). Без \`param\`.
 
-3. \`navigate\` - переход в раздел приложения.
-   - \`dashboard\` (главная, дашборд, сводка)
-   - \`settings\` (настройки, профиль)
-   - \`reports\` (отчеты, аналитика)
+3. \`show-documents\` - открыть список документов («посмотри документы»). Без \`param\`.
 
-4. \`reset-ui\` - сброс всех фильтров и возврат к состоянию по умолчанию. Без \`param\`.
-
-5. \`unknown\` - действие не поддерживается. Без \`param\`.`
-
-export type UiCommand = {
-  command: string
-  param: string | null
-  reply: string | null
-}
+4. \`unknown\` - действие не поддерживается. Без \`param\`.`
 
 // Модель отвечает либо вызовом функции, либо JSON-текстом {command, param, reply}
-// (оба варианта видны в AI Studio) — приводим к одному виду.
-export function parseCommand(steps: Interactions.Step[] | undefined): UiCommand {
+// (оба варианта видны в AI Studio) — приводим к одной из известных команд.
+export function parseCommand(steps: Interactions.Step[] | undefined): VoiceCommandResponse {
   const allSteps = steps ?? []
 
   const text = allSteps
@@ -136,8 +121,7 @@ export function parseCommand(steps: Interactions.Step[] | undefined): UiCommand 
   if (call?.type === 'function_call') {
     const { param, reply } = call.arguments ?? {}
     return {
-      command: call.name,
-      param: typeof param === 'string' && param ? param : null,
+      ...toVoiceCommand(call.name, param),
       reply: typeof reply === 'string' && reply ? reply : text || null,
     }
   }
@@ -145,11 +129,10 @@ export function parseCommand(steps: Interactions.Step[] | undefined): UiCommand 
   const json = text.match(/\{[\s\S]*\}/)?.[0]
   if (json) {
     try {
-      const parsed = JSON.parse(json) as Partial<UiCommand>
+      const parsed = JSON.parse(json) as { command?: unknown; param?: unknown; reply?: unknown }
       if (typeof parsed.command === 'string') {
         return {
-          command: parsed.command,
-          param: typeof parsed.param === 'string' ? parsed.param : null,
+          ...toVoiceCommand(parsed.command, parsed.param),
           reply: typeof parsed.reply === 'string' ? parsed.reply : null,
         }
       }
@@ -158,5 +141,5 @@ export function parseCommand(steps: Interactions.Step[] | undefined): UiCommand 
     }
   }
 
-  return { command: 'unknown', param: null, reply: text || null }
+  return { command: COMMANDS.unknown, reply: text || null }
 }

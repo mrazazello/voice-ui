@@ -1,16 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { observer } from 'mobx-react-lite'
-import { Toaster } from 'sonner'
+import { Waveform } from '../../Waveform'
 import { VoiceInputViewModel } from './VoiceInputViewModel'
-import { Waveform } from './Waveform'
-import './App.css'
+import './VoiceInput.css'
 
 const formatDuration = (seconds: number) => {
   const total = Math.floor(seconds)
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-const App = observer(function App() {
+// Голосовой ввод: запись, отправка на /api/voice-message и публикация команды в шину
+export const VoiceInput = observer(function VoiceInput() {
   const [vm] = useState(() => new VoiceInputViewModel())
 
   useEffect(() => vm.dispose, [vm])
@@ -27,9 +27,17 @@ const App = observer(function App() {
       : 'Начать запись'
 
   return (
-    <main id="center">
+    <section className="voice-panel" aria-label="Голосовое управление">
       <div className="composer">
-        <form className="voice-input" onSubmit={handleSubmit}>
+        <p className="hint" id="voice-hint">
+          Введите голосовую команду управления интерфейсом
+        </p>
+        <form
+          className={`voice-input${vm.isSending ? ' sending' : ''}`}
+          onSubmit={handleSubmit}
+          aria-busy={vm.isSending}
+          aria-describedby="voice-hint"
+        >
           {vm.isRecording ? (
             <div className="recording-indicator">
               <Waveform analyser={vm.analyser} />
@@ -37,35 +45,27 @@ const App = observer(function App() {
             </div>
           ) : vm.status === 'processing' ? (
             <div className="recording-indicator status-text">Обработка записи…</div>
+          ) : vm.audio ? (
+            <div className="recording-indicator">
+              <span className="audio-chip">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z" />
+                </svg>
+                {formatDuration(vm.audioDuration)}
+                <button
+                  type="button"
+                  className="chip-remove"
+                  onClick={vm.removeAudio}
+                  disabled={vm.isBusy}
+                  aria-label="Удалить запись"
+                  title="Удалить запись"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
           ) : (
-            <>
-              {vm.audio && (
-                <span className="audio-chip">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 10h2v4H3zm4-3h2v10H7zm4-4h2v18h-2zm4 4h2v10h-2zm4 3h2v4h-2z" />
-                  </svg>
-                  {formatDuration(vm.audioDuration)}
-                  <button
-                    type="button"
-                    className="chip-remove"
-                    onClick={vm.removeAudio}
-                    disabled={vm.isBusy}
-                    aria-label="Удалить запись"
-                    title="Удалить запись"
-                  >
-                    ×
-                  </button>
-                </span>
-              )}
-              <input
-                type="text"
-                value={vm.text}
-                onChange={(event) => vm.setText(event.target.value)}
-                disabled={vm.isBusy}
-                placeholder={vm.audio ? 'Добавьте текст (необязательно)' : 'Введите текст или запишите голос'}
-                aria-label="Текст сообщения"
-              />
-            </>
+            <div className="recording-indicator status-text">Нажмите на микрофон</div>
           )}
           <button
             type="button"
@@ -88,14 +88,18 @@ const App = observer(function App() {
           </button>
           <button
             type="submit"
-            className="icon-button send"
+            className={`icon-button send${vm.isSending ? ' loading' : ''}`}
             disabled={!vm.canSubmit}
-            aria-label="Отправить"
-            title="Отправить"
+            aria-label={vm.isSending ? 'Отправка…' : 'Отправить'}
+            title={vm.isSending ? 'Отправка…' : 'Отправить'}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3.4 20.4 21 12 3.4 3.6 3.39 10.2 15 12l-11.61 1.8.01 6.6Z" />
-            </svg>
+            {vm.isSending ? (
+              <span className="spinner" aria-hidden="true" />
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3.4 20.4 21 12 3.4 3.6 3.39 10.2 15 12l-11.61 1.8.01 6.6Z" />
+              </svg>
+            )}
           </button>
         </form>
         <textarea
@@ -104,12 +108,9 @@ const App = observer(function App() {
           value={vm.lastCommand ? JSON.stringify(vm.lastCommand, null, 2) : ''}
           placeholder="Здесь появится ответ модели"
           aria-label="Ответ модели"
-          rows={8}
+          rows={5}
         />
       </div>
-      <Toaster position="top-center" theme="system" richColors closeButton />
-    </main>
+    </section>
   )
 })
-
-export default App

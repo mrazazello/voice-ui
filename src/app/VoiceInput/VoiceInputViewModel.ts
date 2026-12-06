@@ -1,6 +1,8 @@
 import { makeAutoObservable, observableRef, runInAction } from 'mobx'
-import { toWav } from './audio/toWav'
-import { notify } from './notify'
+import type { VoiceCommandResponse } from '../../../shared/commands'
+import { commandBus } from '../../lib/commandBus'
+import { toWav } from '../../lib/toWav'
+import { notify } from '../../notify'
 
 // Vercel Functions принимают тело до 4.5 МБ; WAV 16 кГц/16 бит ≈ 32 КБ/с
 const MAX_DURATION_MS = 120_000
@@ -8,20 +10,13 @@ const TIMER_INTERVAL_MS = 250
 
 type Status = 'idle' | 'recording' | 'processing' | 'sending'
 
-export type UiCommand = {
-  command: string
-  param: string | null
-  reply: string | null
-}
-
 export class VoiceInputViewModel {
-  text = ''
   status: Status = 'idle'
   audio: Blob | null = null
   audioDuration = 0
   elapsedMs = 0
   analyser: AnalyserNode | null = null
-  lastCommand: UiCommand | null = null
+  lastCommand: VoiceCommandResponse | null = null
 
   readonly isRecordingSupported =
     typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
@@ -58,6 +53,10 @@ export class VoiceInputViewModel {
     return this.status === 'recording'
   }
 
+  get isSending() {
+    return this.status === 'sending'
+  }
+
   get isBusy() {
     return this.status === 'processing' || this.status === 'sending'
   }
@@ -65,12 +64,8 @@ export class VoiceInputViewModel {
   get canSubmit() {
     return (
       (this.status === 'idle' || this.status === 'recording') &&
-      (this.isRecording || this.audio !== null || this.text.trim().length > 0)
+      (this.isRecording || this.audio !== null)
     )
-  }
-
-  setText(value: string) {
-    this.text = value
   }
 
   toggleRecording() {
@@ -99,24 +94,23 @@ export class VoiceInputViewModel {
 
     const form = new FormData()
     if (this.audio) form.append('audio', this.audio, 'voice-message.wav')
-    if (this.text.trim()) form.append('text', this.text.trim())
 
     try {
       const response = await fetch('/api/voice-message', { method: 'POST', body: form })
       const body = (await response.json().catch(() => null)) as
-        | (UiCommand & { error?: string })
+        | (VoiceCommandResponse & { error?: string })
         | null
       if (!response.ok || !body) {
         throw new Error(body?.error ?? `Ошибка сервера: ${response.status}`)
       }
       runInAction(() => {
-        // TODO: выполнить команду в UI
         this.lastCommand = body
-        this.text = ''
         this.removeAudio()
         this.status = 'idle'
       })
-      notify.command(body)
+      // Выполнять команду будут компоненты, подписанные на шину
+      const handled = commandBus.publish(body)
+      notify.command(body, handled)
     } catch (error) {
       runInAction(() => {
         this.status = 'idle'

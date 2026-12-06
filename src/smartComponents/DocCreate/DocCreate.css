@@ -1,0 +1,15 @@
+.modal {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  border-radius: 16px;
+}
+
+.document-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .button {
+    align-self: flex-end;
+  }
+}

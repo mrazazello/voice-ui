@@ -1,24 +1,31 @@
-#center {
+.voice-panel {
   display: flex;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-  padding: 24px 16px;
+  justify-content: center;
+  padding: 8px 0;
 }
 
 .composer {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 12px;
   width: 640px;
   max-width: 100%;
+}
+
+.hint {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: var(--text);
 }
 
 .voice-input {
   display: flex;
   align-items: center;
   gap: 4px;
-  width: 100%;
+  width: 320px;
+  max-width: 100%;
   min-height: 54px;
   padding: 6px 6px 6px 18px;
   box-sizing: border-box;
@@ -32,17 +39,12 @@
     border-color: var(--accent-border);
   }
 
-  input {
-    flex: 1;
-    min-width: 0;
-    border: none;
-    outline: none;
-    background: transparent;
-    font: inherit;
-    color: var(--text-h);
+  /* Во время отправки поле заблокировано: всё, кроме прелоадера, приглушено */
+  &.sending {
+    pointer-events: none;
 
-    &::placeholder {
-      color: var(--text);
+    & > :not(.send) {
+      opacity: 0.5;
     }
   }
 }
@@ -200,6 +202,28 @@
     color: #fff;
     background: var(--accent);
     filter: brightness(1.1);
+  }
+}
+
+.send.loading {
+  opacity: 1;
+  color: #fff;
+  background: var(--accent);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 

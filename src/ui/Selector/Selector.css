@@ -1,0 +1,95 @@
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 240px;
+  min-height: 42px;
+  padding: 8px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-h);
+  background: var(--bg);
+  cursor: pointer;
+  outline: none;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible,
+  &[data-state='open'] {
+    border-color: var(--accent-border);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+
+  &[data-placeholder] {
+    color: var(--text);
+  }
+}
+
+.select-icon {
+  display: inline-flex;
+  color: var(--text);
+  transition: transform 0.2s;
+
+  [data-state='open'] > & {
+    transform: rotate(180deg);
+  }
+}
+
+/* Выпадающий список рендерится в портале, вне #root */
+.select-content {
+  z-index: 50;
+  width: var(--radix-select-trigger-width);
+  max-height: min(320px, var(--radix-select-content-available-height));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  font-size: 16px;
+  text-align: left;
+  animation: select-in 0.12s ease-out;
+}
+
+@keyframes select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.select-viewport {
+  padding: 4px;
+}
+
+.select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--text-h);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+
+  &[data-highlighted] {
+    color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  &[data-state='checked'] {
+    font-weight: 500;
+  }
+}
+
+.select-item-indicator {
+  display: inline-flex;
+  color: var(--accent);
+}
