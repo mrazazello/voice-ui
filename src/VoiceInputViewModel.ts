@@ -1,11 +1,18 @@
 import { makeAutoObservable, observableRef, runInAction } from 'mobx'
 import { toWav } from './audio/toWav'
+import { notify } from './notify'
 
 // Vercel Functions принимают тело до 4.5 МБ; WAV 16 кГц/16 бит ≈ 32 КБ/с
 const MAX_DURATION_MS = 120_000
 const TIMER_INTERVAL_MS = 250
 
 type Status = 'idle' | 'recording' | 'processing' | 'sending'
+
+export type UiCommand = {
+  command: string
+  param: string | null
+  reply: string | null
+}
 
 export class VoiceInputViewModel {
   text = ''
@@ -14,7 +21,7 @@ export class VoiceInputViewModel {
   audioDuration = 0
   elapsedMs = 0
   analyser: AnalyserNode | null = null
-  error: string | null = null
+  lastCommand: UiCommand | null = null
 
   readonly isRecordingSupported =
     typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
@@ -35,6 +42,7 @@ export class VoiceInputViewModel {
       {
         audio: observableRef,
         analyser: observableRef,
+        lastCommand: observableRef,
         stream: false,
         recorder: false,
         audioContext: false,
@@ -86,7 +94,8 @@ export class VoiceInputViewModel {
     }
 
     this.status = 'sending'
-    this.error = null
+    this.lastCommand = null
+    notify.sending()
 
     const form = new FormData()
     if (this.audio) form.append('audio', this.audio, 'voice-message.wav')
@@ -94,20 +103,25 @@ export class VoiceInputViewModel {
 
     try {
       const response = await fetch('/api/voice-message', { method: 'POST', body: form })
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as { error?: string } | null
+      const body = (await response.json().catch(() => null)) as
+        | (UiCommand & { error?: string })
+        | null
+      if (!response.ok || !body) {
         throw new Error(body?.error ?? `Ошибка сервера: ${response.status}`)
       }
       runInAction(() => {
+        // TODO: выполнить команду в UI
+        this.lastCommand = body
         this.text = ''
         this.removeAudio()
         this.status = 'idle'
       })
+      notify.command(body)
     } catch (error) {
       runInAction(() => {
-        this.error = error instanceof Error ? error.message : 'Не удалось отправить сообщение'
         this.status = 'idle'
       })
+      notify.sendFailed(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
     }
   }
 
@@ -119,7 +133,6 @@ export class VoiceInputViewModel {
   }
 
   private async startRecording() {
-    this.error = null
     this.status = 'recording'
     this.elapsedMs = 0
 
@@ -128,9 +141,9 @@ export class VoiceInputViewModel {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       runInAction(() => {
-        this.error = 'Нет доступа к микрофону'
         this.status = 'idle'
       })
+      notify.error('Нет доступа к микрофону')
       return
     }
 
@@ -205,10 +218,10 @@ export class VoiceInputViewModel {
       })
     } catch {
       runInAction(() => {
-        this.error = 'Не удалось обработать запись'
         this.status = 'idle'
         this.submitAfterRecording = false
       })
+      notify.error('Не удалось обработать запись')
       return
     }
 

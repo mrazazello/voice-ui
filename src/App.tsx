@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { observer } from 'mobx-react-lite'
+import { Toaster } from 'sonner'
 import { VoiceInputViewModel } from './VoiceInputViewModel'
 import { Waveform } from './Waveform'
 import './App.css'
@@ -97,12 +98,16 @@ const App = observer(function App() {
             </svg>
           </button>
         </form>
-        {vm.error && (
-          <p className="error" role="alert">
-            {vm.error}
-          </p>
-        )}
+        <textarea
+          className="response"
+          readOnly
+          value={vm.lastCommand ? JSON.stringify(vm.lastCommand, null, 2) : ''}
+          placeholder="Здесь появится ответ модели"
+          aria-label="Ответ модели"
+          rows={8}
+        />
       </div>
+      <Toaster position="top-center" theme="system" richColors closeButton />
     </main>
   )
 })

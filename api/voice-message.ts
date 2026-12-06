@@ -2,6 +2,17 @@
 // Принимает multipart/form-data (нужно хотя бы одно из полей):
 //   audio — запись голоса, фронт присылает WAV (моно, 16 кГц, 16 бит)
 //   text  — текст из поля ввода
+// Отвечает командой для UI: { command, param, reply }
+import { GoogleGenAI } from '@google/genai'
+import type { Interactions } from '@google/genai'
+import {
+  MODEL,
+  generationConfig,
+  parseCommand,
+  safetySettings,
+  systemInstruction,
+  tools,
+} from './_lib/assistant.js'
 
 // Лимит тела запроса у Vercel Functions — 4.5 МБ
 const MAX_AUDIO_SIZE = 4 * 1024 * 1024
@@ -9,6 +20,11 @@ const MAX_AUDIO_SIZE = 4 * 1024 * 1024
 const json = (body: unknown, status = 200) => Response.json(body, { status })
 
 export async function POST(request: Request) {
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    return json({ error: 'На сервере не задан GEMINI_API_KEY' }, 500)
+  }
+
   const contentType = request.headers.get('content-type') ?? ''
   if (!contentType.startsWith('multipart/form-data')) {
     return json({ error: 'Ожидается multipart/form-data' }, 415)
@@ -42,13 +58,33 @@ export async function POST(request: Request) {
     return json({ error: 'Нужно передать audio или text' }, 400)
   }
 
-  // TODO: отправка в модель Google, например как inlineData:
-  //   { mimeType: audio.type, data: Buffer.from(await audio.arrayBuffer()).toString('base64') }
-  const audioBuffer = audio ? Buffer.from(await audio.arrayBuffer()) : null
+  const content: Interactions.Content[] = []
+  if (audio) {
+    content.push({
+      type: 'audio',
+      mime_type: audio.type,
+      data: Buffer.from(await audio.arrayBuffer()).toString('base64'),
+    })
+  }
+  if (message) {
+    content.push({ type: 'text', text: message })
+  }
 
-  return json({
-    ok: true,
-    audio: audio && audioBuffer ? { name: audio.name, type: audio.type, size: audioBuffer.byteLength } : null,
-    text: message,
-  })
+  try {
+    const ai = new GoogleGenAI({ apiKey })
+    const interaction = await ai.interactions.create({
+      model: MODEL,
+      // В API v1 содержимое запроса передаётся шагом user_input
+      input: [{ type: 'user_input', content }],
+      system_instruction: systemInstruction,
+      tools,
+      safety_settings: safetySettings,
+      generation_config: generationConfig,
+    })
+
+    return json(parseCommand(interaction.steps))
+  } catch (error) {
+    console.error('Gemini request failed:', error)
+    return json({ error: 'Не удалось получить ответ модели' }, 502)
+  }
 }
