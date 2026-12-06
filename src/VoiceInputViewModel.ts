@@ -1,0 +1,220 @@
+import { makeAutoObservable, observableRef, runInAction } from 'mobx'
+import { toWav } from './audio/toWav'
+
+// Vercel Functions принимают тело до 4.5 МБ; WAV 16 кГц/16 бит ≈ 32 КБ/с
+const MAX_DURATION_MS = 120_000
+const TIMER_INTERVAL_MS = 250
+
+type Status = 'idle' | 'recording' | 'processing' | 'sending'
+
+export class VoiceInputViewModel {
+  text = ''
+  status: Status = 'idle'
+  audio: Blob | null = null
+  audioDuration = 0
+  elapsedMs = 0
+  analyser: AnalyserNode | null = null
+  error: string | null = null
+
+  readonly isRecordingSupported =
+    typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
+
+  private stream: MediaStream | null = null
+  private recorder: MediaRecorder | null = null
+  private audioContext: AudioContext | null = null
+  private timer: ReturnType<typeof setInterval> | null = null
+  private startedAt = 0
+  private submitAfterRecording = false
+
+  constructor() {
+    makeAutoObservable<
+      this,
+      'stream' | 'recorder' | 'audioContext' | 'timer' | 'startedAt' | 'submitAfterRecording'
+    >(
+      this,
+      {
+        audio: observableRef,
+        analyser: observableRef,
+        stream: false,
+        recorder: false,
+        audioContext: false,
+        timer: false,
+        startedAt: false,
+        submitAfterRecording: false,
+      },
+      { autoBind: true },
+    )
+  }
+
+  get isRecording() {
+    return this.status === 'recording'
+  }
+
+  get isBusy() {
+    return this.status === 'processing' || this.status === 'sending'
+  }
+
+  get canSubmit() {
+    return (
+      (this.status === 'idle' || this.status === 'recording') &&
+      (this.isRecording || this.audio !== null || this.text.trim().length > 0)
+    )
+  }
+
+  setText(value: string) {
+    this.text = value
+  }
+
+  toggleRecording() {
+    if (this.isRecording) this.stopRecording()
+    else if (this.status === 'idle') void this.startRecording()
+  }
+
+  removeAudio() {
+    this.audio = null
+    this.audioDuration = 0
+  }
+
+  async submit() {
+    if (!this.canSubmit) return
+
+    // Отправка во время записи: сначала дописываем и перекодируем звук
+    if (this.isRecording) {
+      this.submitAfterRecording = true
+      this.stopRecording()
+      return
+    }
+
+    this.status = 'sending'
+    this.error = null
+
+    const form = new FormData()
+    if (this.audio) form.append('audio', this.audio, 'voice-message.wav')
+    if (this.text.trim()) form.append('text', this.text.trim())
+
+    try {
+      const response = await fetch('/api/voice-message', { method: 'POST', body: form })
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null
+        throw new Error(body?.error ?? `Ошибка сервера: ${response.status}`)
+      }
+      runInAction(() => {
+        this.text = ''
+        this.removeAudio()
+        this.status = 'idle'
+      })
+    } catch (error) {
+      runInAction(() => {
+        this.error = error instanceof Error ? error.message : 'Не удалось отправить сообщение'
+        this.status = 'idle'
+      })
+    }
+  }
+
+  dispose() {
+    this.submitAfterRecording = false
+    if (this.recorder) this.recorder.onstop = null
+    this.releaseDevices()
+    if (this.isRecording) this.status = 'idle'
+  }
+
+  private async startRecording() {
+    this.error = null
+    this.status = 'recording'
+    this.elapsedMs = 0
+
+    let stream: MediaStream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch {
+      runInAction(() => {
+        this.error = 'Нет доступа к микрофону'
+        this.status = 'idle'
+      })
+      return
+    }
+
+    // Запись успели остановить, пока браузер спрашивал разрешение
+    if (this.status !== 'recording') {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
+
+    const audioContext = new AudioContext()
+    const analyser = audioContext.createAnalyser()
+    analyser.fftSize = 1024
+    audioContext.createMediaStreamSource(stream).connect(analyser)
+
+    const recorder = new MediaRecorder(stream)
+    const chunks: Blob[] = []
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data)
+    }
+    recorder.onstop = () => void this.finishRecording(new Blob(chunks, { type: recorder.mimeType }))
+    recorder.start()
+
+    runInAction(() => {
+      this.stream = stream
+      this.audioContext = audioContext
+      this.recorder = recorder
+      this.analyser = analyser
+      this.startedAt = performance.now()
+      this.timer = setInterval(this.tick, TIMER_INTERVAL_MS)
+    })
+  }
+
+  private tick() {
+    this.elapsedMs = performance.now() - this.startedAt
+    if (this.elapsedMs >= MAX_DURATION_MS) this.stopRecording()
+  }
+
+  private stopRecording() {
+    if (!this.isRecording) return
+
+    if (!this.recorder) {
+      // Разрешение на микрофон ещё не получено — записывать нечего
+      this.status = 'idle'
+      this.submitAfterRecording = false
+      return
+    }
+
+    this.status = 'processing'
+    this.releaseDevices()
+  }
+
+  private releaseDevices() {
+    if (this.timer) clearInterval(this.timer)
+    if (this.recorder?.state === 'recording') this.recorder.stop()
+    this.stream?.getTracks().forEach((track) => track.stop())
+    void this.audioContext?.close()
+
+    this.timer = null
+    this.recorder = null
+    this.stream = null
+    this.audioContext = null
+    this.analyser = null
+  }
+
+  private async finishRecording(recording: Blob) {
+    try {
+      const { blob, duration } = await toWav(recording)
+      runInAction(() => {
+        this.audio = blob
+        this.audioDuration = duration
+        this.status = 'idle'
+      })
+    } catch {
+      runInAction(() => {
+        this.error = 'Не удалось обработать запись'
+        this.status = 'idle'
+        this.submitAfterRecording = false
+      })
+      return
+    }
+
+    if (this.submitAfterRecording) {
+      this.submitAfterRecording = false
+      await this.submit()
+    }
+  }
+}
