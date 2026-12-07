@@ -1,7 +1,7 @@
 import { makeAutoObservable } from 'mobx'
-import { COMMANDS } from '../../../shared/commands'
-import { isLocationSlug, LOCATIONS, type LocationSlug } from '../../../shared/locations'
-import { commandBus } from '../../lib/commandBus'
+import { commandBus } from '../commandBus'
+import { CHANGE_LOCATION } from './command'
+import { isLocationSlug, LOCATIONS, type LocationSlug } from './locations'
 
 export class LocationSelectorViewModel {
   location: LocationSlug | null = null
@@ -20,7 +20,7 @@ export class LocationSelectorViewModel {
 
   // Подписка на голосовые команды; возвращает функцию отписки
   subscribe() {
-    return commandBus.subscribe(COMMANDS.changeLocation, ({ param }) => {
+    return commandBus.subscribe(CHANGE_LOCATION, ({ param }) => {
       // Без города выбирать нечего — пользователя уже попросили уточнить
       if (param) this.setLocation(param)
     })

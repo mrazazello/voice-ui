@@ -17,5 +17,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "shared"]
+  "include": ["api", "shared", "src/features/commands.ts", "src/features/*/command.ts"]
 }

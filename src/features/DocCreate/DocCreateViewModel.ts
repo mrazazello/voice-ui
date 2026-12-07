@@ -1,8 +1,8 @@
 import { makeAutoObservable } from 'mobx'
-import { COMMANDS } from '../../../shared/commands'
 import { toIsoDate } from '../../../shared/dates'
-import { commandBus } from '../../lib/commandBus'
 import { notify } from '../../lib/notify'
+import { commandBus } from '../commandBus'
+import { CREATE_DOCUMENT } from './command'
 
 export type DocumentDraft = { title: string; date: string; description: string }
 
@@ -50,11 +50,13 @@ export class DocCreateViewModel {
   // Подписка на голосовые команды; возвращает функцию отписки
   subscribe() {
     const unsubscribers = [
-      commandBus.subscribe(COMMANDS.createDocument, ({ title, date, description }) =>
+      commandBus.subscribe(CREATE_DOCUMENT, ({ title, date, description }) =>
         this.open({ title, date, description }),
       ),
-      // Список документов открывается поверх — модалку закрываем
-      commandBus.subscribe(COMMANDS.showDocuments, this.close),
+      // Любая другая команда закрывает модалку
+      commandBus.subscribeAll(({ command }) => {
+        if (command !== CREATE_DOCUMENT) this.close()
+      }),
     ]
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
   }

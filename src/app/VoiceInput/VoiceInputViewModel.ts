@@ -1,7 +1,7 @@
 import { makeAutoObservable, observableRef, runInAction } from 'mobx'
-import type { VoiceCommandResponse } from '../../../shared/commands'
 import { toIsoDate } from '../../../shared/dates'
-import { commandBus } from '../../lib/commandBus'
+import { commandBus } from '../../features/commandBus'
+import { needsClarification, UNKNOWN, type VoiceCommandResponse } from '../../features/commands'
 import { toWav } from '../../lib/toWav'
 import { notify } from '../../lib/notify'
 
@@ -110,14 +110,29 @@ export class VoiceInputViewModel {
         this.removeAudio()
         this.status = 'idle'
       })
-      // Выполнять команду будут компоненты, подписанные на шину
-      const handled = commandBus.publish(body)
-      notify.command(body, handled)
+      // Выполнять команду будут компоненты, подписанные на шину.
+      // unknown не публикуем: действия нет, и открытые окна не должны закрываться
+      const handled = body.command !== UNKNOWN && commandBus.publish(body)
+      this.reportResult(body, handled)
     } catch (error) {
       runInAction(() => {
         this.status = 'idle'
       })
       notify.error(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
+    }
+  }
+
+  // Итог команды в тостере: результат, просьба уточнить или предупреждение
+  private reportResult(response: VoiceCommandResponse, handled: boolean) {
+    const { reply } = response
+    if (response.command === UNKNOWN) {
+      notify.warning(reply ?? 'Команда не распознана')
+    } else if (needsClarification(response)) {
+      notify.info(reply ?? 'Уточните запрос')
+    } else if (!handled) {
+      notify.warning('Эта команда недоступна на текущем экране')
+    } else {
+      notify.success(reply ?? 'Готово')
     }
   }
 

@@ -1,35 +1,41 @@
-import type { CommandName, VoiceCommand } from '../../shared/commands'
+type AnyCommand = { command: string }
+type CommandOf<C extends AnyCommand, N extends C['command']> = Extract<C, { command: N }>
 
-type CommandOf<N extends CommandName> = Extract<VoiceCommand, { command: N }>
-type Handler<N extends CommandName> = (command: CommandOf<N>) => void
-type AnyHandler = (command: VoiceCommand) => void
-
-// Шина голосовых команд: публикатор не знает, кто подписан,
+// Шина команд: публикатор не знает, кто подписан,
 // а каждый компонент сам решает, на какие команды реагировать
-export class CommandBus {
-  private handlers = new Map<CommandName, Set<AnyHandler>>()
+export class CommandBus<C extends AnyCommand> {
+  private handlers = new Map<C['command'], Set<(command: C) => void>>()
+  private anyHandlers = new Set<(command: C) => void>()
 
   // Возвращает функцию отписки — удобно отдавать прямо из useEffect
-  subscribe<N extends CommandName>(name: N, handler: Handler<N>): () => void {
+  subscribe<N extends C['command']>(name: N, handler: (command: CommandOf<C, N>) => void): () => void {
     let handlers = this.handlers.get(name)
     if (!handlers) {
       handlers = new Set()
       this.handlers.set(name, handlers)
     }
-    const anyHandler = handler as AnyHandler
+    const anyHandler = handler as (command: C) => void
     handlers.add(anyHandler)
     return () => {
       handlers.delete(anyHandler)
     }
   }
 
-  // true, если команду кто-то обработал
-  publish(command: VoiceCommand): boolean {
+  // Подписка на все команды — например, чтобы закрыть окно, когда пришла чужая команда
+  subscribeAll(handler: (command: C) => void): () => void {
+    this.anyHandlers.add(handler)
+    return () => {
+      this.anyHandlers.delete(handler)
+    }
+  }
+
+  // true, если команду обработал подписчик именно на неё
+  // (подписчики на все команды не считаются)
+  publish(command: C): boolean {
+    for (const handler of [...this.anyHandlers]) handler(command)
     const handlers = this.handlers.get(command.command)
     if (!handlers?.size) return false
     for (const handler of [...handlers]) handler(command)
     return true
   }
 }
-
-export const commandBus = new CommandBus()

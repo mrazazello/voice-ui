@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx'
-import { COMMANDS } from '../../../shared/commands'
-import { commandBus } from '../../lib/commandBus'
+import { commandBus } from '../commandBus'
+import { SHOW_DOCUMENTS } from './command'
 import { MOCK_DOCUMENTS, type MockDocument } from './mockDocuments'
 
 export class DocListViewModel {
@@ -22,9 +22,11 @@ export class DocListViewModel {
   // Подписка на голосовые команды; возвращает функцию отписки
   subscribe() {
     const unsubscribers = [
-      commandBus.subscribe(COMMANDS.showDocuments, this.open),
-      // Создание документа открывается поверх — дравер закрываем
-      commandBus.subscribe(COMMANDS.createDocument, this.close),
+      commandBus.subscribe(SHOW_DOCUMENTS, this.open),
+      // Любая другая команда закрывает дравер
+      commandBus.subscribeAll(({ command }) => {
+        if (command !== SHOW_DOCUMENTS) this.close()
+      }),
     ]
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
   }

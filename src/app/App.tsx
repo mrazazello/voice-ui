@@ -1,7 +1,7 @@
 import { Toaster } from 'sonner'
-import { DocCreate } from '../smartComponents/DocCreate/DocCreate'
-import { DocList } from '../smartComponents/DocList/DocList'
-import { LocationSelector } from '../smartComponents/LocationSelector/LocationSelector'
+import { DocCreate } from '../features/DocCreate/DocCreate'
+import { DocList } from '../features/DocList/DocList'
+import { LocationSelector } from '../features/LocationSelector/LocationSelector'
 import { VoiceInput } from './VoiceInput/VoiceInput'
 import './App.css'
 
