@@ -44,7 +44,7 @@ export class DocCreateViewModel {
   // Документ никуда не сохраняется — только закрываем модалку
   save() {
     if (!this.canSave) return
-    notify.success(`Документ «${this.draft.title.trim()}» сохранён`)
+    notify.success(`Document “${this.draft.title.trim()}” saved`)
     this.isOpen = false
   }
 

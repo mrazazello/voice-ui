@@ -14,7 +14,7 @@ const locationLines = LOCATIONS.map(({ slug, name }) => `   - \`${slug}\` (${nam
 
 export const changeLocationCommand: CommandDefinition<ChangeLocationCommand> = {
   name: CHANGE_LOCATION,
-  description: `Select location in the global dropdown. ALWAYS call this function when the user asks to select/change/show a location or city, even if the city is not named or is not in the allowed list. Allowed: ${locationList}. If the city is missing or not allowed, omit param and ask the user to clarify in reply.`,
+  description: `Select location in the global dropdown. ALWAYS call this function when the user asks to select/change/show a location or city (in any language, e.g. "select location", "выбери локацию"), even if the city is not named or is not in the allowed list. Allowed: ${locationList}. If the city is missing or not allowed, omit param and ask the user to clarify in reply.`,
   parameters: {
     type: 'object',
     properties: {
@@ -26,10 +26,10 @@ export const changeLocationCommand: CommandDefinition<ChangeLocationCommand> = {
     },
     propertyOrdering: ['param'],
   },
-  instruction: `\`change-location\` - выбор локации в выпадающем списке («выбери локацию …»).
-   Допустимые значения \`param\` (slug в нижнем регистре на латинице):
+  instruction: `\`change-location\` - select a location in the dropdown ("select location …").
+   Allowed \`param\` values (lowercase Latin slug); the user may name the city in any language:
 ${locationLines}
-   Пример: «выбери локацию Берлин» → \`change-location\` без \`param\`, reply: «Локация Берлин недоступна, выберите город из списка».`,
+   Example: "select location Berlin" → \`change-location\` without \`param\`, reply: "Berlin is not available, please choose a city from the list."`,
   parse: (args) => ({
     command: CHANGE_LOCATION,
     param: isLocationSlug(args.param) ? args.param : null,

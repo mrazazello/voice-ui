@@ -32,9 +32,9 @@ export type UnknownCommand = { command: typeof UNKNOWN }
 export const unknownCommand: CommandDefinition<UnknownCommand> = {
   name: UNKNOWN,
   description:
-    'Call ONLY when the requested action itself is not one of the supported commands (for example "создай кейс", "удали пользователя") or the request is not about controlling the UI. Do NOT call it when the action is supported but its value is missing or unknown - call that command without the value instead.',
+    'Call ONLY when the requested action itself is not one of the supported commands (for example "create a case", "delete the user", "создай кейс") or the request is not about controlling the UI. Do NOT call it when the action is supported but its value is missing or unknown - call that command without the value instead.',
   parameters: { type: 'object', properties: {} },
-  instruction: '`unknown` - действие не поддерживается. Без параметров.',
+  instruction: '`unknown` - the action is not supported. No parameters.',
   parse: () => ({ command: UNKNOWN }),
 }
 

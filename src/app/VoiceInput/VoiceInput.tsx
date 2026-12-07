@@ -21,16 +21,16 @@ export const VoiceInput = observer(function VoiceInput() {
   }
 
   const recordTitle = !vm.isRecordingSupported
-    ? 'Запись звука не поддерживается браузером'
+    ? 'Audio recording is not supported by this browser'
     : vm.isRecording
-      ? 'Остановить запись'
-      : 'Начать запись'
+      ? 'Stop recording'
+      : 'Start recording'
 
   return (
-    <section className="voice-panel" aria-label="Голосовое управление">
+    <section className="voice-panel" aria-label="Voice control">
       <div className="composer">
         <p className="hint" id="voice-hint">
-          Введите голосовую команду управления интерфейсом
+          Say a voice command to control the interface
         </p>
         <form
           className={`voice-input${vm.isSending ? ' sending' : ''}`}
@@ -44,7 +44,7 @@ export const VoiceInput = observer(function VoiceInput() {
               <span className="duration">{formatDuration(vm.elapsedMs / 1000)}</span>
             </div>
           ) : vm.status === 'processing' ? (
-            <div className="recording-indicator status-text">Обработка записи…</div>
+            <div className="recording-indicator status-text">Processing recording…</div>
           ) : vm.audio ? (
             <div className="recording-indicator">
               <span className="audio-chip">
@@ -57,15 +57,15 @@ export const VoiceInput = observer(function VoiceInput() {
                   className="chip-remove"
                   onClick={vm.removeAudio}
                   disabled={vm.isBusy}
-                  aria-label="Удалить запись"
-                  title="Удалить запись"
+                  aria-label="Delete recording"
+                  title="Delete recording"
                 >
                   ×
                 </button>
               </span>
             </div>
           ) : (
-            <div className="recording-indicator status-text">Нажмите на микрофон</div>
+            <div className="recording-indicator status-text">Tap the microphone</div>
           )}
           <button
             type="button"
@@ -90,8 +90,8 @@ export const VoiceInput = observer(function VoiceInput() {
             type="submit"
             className={`icon-button send${vm.isSending ? ' loading' : ''}`}
             disabled={!vm.canSubmit}
-            aria-label={vm.isSending ? 'Отправка…' : 'Отправить'}
-            title={vm.isSending ? 'Отправка…' : 'Отправить'}
+            aria-label={vm.isSending ? 'Sending…' : 'Send'}
+            title={vm.isSending ? 'Sending…' : 'Send'}
           >
             {vm.isSending ? (
               <span className="spinner" aria-hidden="true" />
@@ -106,8 +106,8 @@ export const VoiceInput = observer(function VoiceInput() {
           className="response"
           readOnly
           value={vm.lastCommand ? JSON.stringify(vm.lastCommand, null, 2) : ''}
-          placeholder="Здесь появится ответ модели"
-          aria-label="Ответ модели"
+          placeholder="The model response will appear here"
+          aria-label="Model response"
           rows={5}
         />
       </div>

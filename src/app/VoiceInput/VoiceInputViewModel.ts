@@ -103,7 +103,7 @@ export class VoiceInputViewModel {
         | (VoiceCommandResponse & { error?: string })
         | null
       if (!response.ok || !body) {
-        throw new Error(body?.error ?? `Ошибка сервера: ${response.status}`)
+        throw new Error(body?.error ?? `Server error: ${response.status}`)
       }
       runInAction(() => {
         this.lastCommand = body
@@ -118,7 +118,7 @@ export class VoiceInputViewModel {
       runInAction(() => {
         this.status = 'idle'
       })
-      notify.error(error instanceof Error ? error.message : 'Не удалось отправить сообщение')
+      notify.error(error instanceof Error ? error.message : 'Failed to send the message')
     }
   }
 
@@ -126,13 +126,13 @@ export class VoiceInputViewModel {
   private reportResult(response: VoiceCommandResponse, handled: boolean) {
     const { reply } = response
     if (response.command === UNKNOWN) {
-      notify.warning(reply ?? 'Команда не распознана')
+      notify.warning(reply ?? 'Command not recognized')
     } else if (needsClarification(response)) {
-      notify.info(reply ?? 'Уточните запрос')
+      notify.info(reply ?? 'Please clarify your request')
     } else if (!handled) {
-      notify.warning('Эта команда недоступна на текущем экране')
+      notify.warning('This command is not available on the current screen')
     } else {
-      notify.success(reply ?? 'Готово')
+      notify.success(reply ?? 'Done')
     }
   }
 
@@ -154,7 +154,7 @@ export class VoiceInputViewModel {
       runInAction(() => {
         this.status = 'idle'
       })
-      notify.error('Нет доступа к микрофону')
+      notify.error('No access to the microphone')
       return
     }
 
@@ -232,7 +232,7 @@ export class VoiceInputViewModel {
         this.status = 'idle'
         this.submitAfterRecording = false
       })
-      notify.error('Не удалось обработать запись')
+      notify.error('Failed to process the recording')
       return
     }
 

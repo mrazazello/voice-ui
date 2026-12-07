@@ -2,16 +2,16 @@
 export type Location = { slug: string; name: string }
 
 export const LOCATIONS = [
-  { slug: 'petrozavodsk', name: 'Петрозаводск' },
-  { slug: 'moscow', name: 'Москва' },
-  { slug: 'saint-petersburg', name: 'Санкт-Петербург' },
-  { slug: 'tbilisi', name: 'Тбилиси' },
-  { slug: 'kazan', name: 'Казань' },
-  { slug: 'novosibirsk', name: 'Новосибирск' },
-  { slug: 'yekaterinburg', name: 'Екатеринбург' },
-  { slug: 'kaliningrad', name: 'Калининград' },
-  { slug: 'sochi', name: 'Сочи' },
-  { slug: 'murmansk', name: 'Мурманск' },
+  { slug: 'petrozavodsk', name: 'Petrozavodsk' },
+  { slug: 'moscow', name: 'Moscow' },
+  { slug: 'saint-petersburg', name: 'Saint Petersburg' },
+  { slug: 'tbilisi', name: 'Tbilisi' },
+  { slug: 'kazan', name: 'Kazan' },
+  { slug: 'novosibirsk', name: 'Novosibirsk' },
+  { slug: 'yekaterinburg', name: 'Yekaterinburg' },
+  { slug: 'kaliningrad', name: 'Kaliningrad' },
+  { slug: 'sochi', name: 'Sochi' },
+  { slug: 'murmansk', name: 'Murmansk' },
 ] as const satisfies readonly Location[]
 
 export type LocationSlug = (typeof LOCATIONS)[number]['slug']

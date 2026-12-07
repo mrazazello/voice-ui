@@ -31,9 +31,9 @@ export function registerWebMcpTool(tool: WebMcpTool, signal: AbortSignal) {
   try {
     // В новых версиях Chrome registerTool возвращает Promise
     Promise.resolve(modelContext.registerTool(tool, { signal })).catch((error) => {
-      if (!signal.aborted) console.warn(`WebMCP: не удалось зарегистрировать ${tool.name}`, error)
+      if (!signal.aborted) console.warn(`WebMCP: failed to register ${tool.name}`, error)
     })
   } catch (error) {
-    console.warn(`WebMCP: не удалось зарегистрировать ${tool.name}`, error)
+    console.warn(`WebMCP: failed to register ${tool.name}`, error)
   }
 }

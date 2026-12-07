@@ -24,19 +24,19 @@ const json = (body: unknown, status = 200) => Response.json(body, { status })
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
-    return json({ error: 'На сервере не задан GEMINI_API_KEY' }, 500)
+    return json({ error: 'GEMINI_API_KEY is not set on the server' }, 500)
   }
 
   const contentType = request.headers.get('content-type') ?? ''
   if (!contentType.startsWith('multipart/form-data')) {
-    return json({ error: 'Ожидается multipart/form-data' }, 415)
+    return json({ error: 'Expected multipart/form-data' }, 415)
   }
 
   let form: FormData
   try {
     form = await request.formData()
   } catch {
-    return json({ error: 'Не удалось разобрать тело запроса' }, 400)
+    return json({ error: 'Failed to parse the request body' }, 400)
   }
 
   const audio = form.get('audio')
@@ -47,19 +47,19 @@ export async function POST(request: Request) {
 
   if (audio !== null) {
     if (!(audio instanceof File)) {
-      return json({ error: 'Поле audio должно быть файлом' }, 400)
+      return json({ error: 'The audio field must be a file' }, 400)
     }
     if (!audio.type.startsWith('audio/')) {
-      return json({ error: `Неподдерживаемый тип файла: ${audio.type || 'не указан'}` }, 415)
+      return json({ error: `Unsupported file type: ${audio.type || 'not specified'}` }, 415)
     }
     if (audio.size === 0) {
-      return json({ error: 'Пустой аудиофайл' }, 400)
+      return json({ error: 'Empty audio file' }, 400)
     }
     if (audio.size > MAX_AUDIO_SIZE) {
-      return json({ error: 'Аудиофайл слишком большой' }, 413)
+      return json({ error: 'Audio file is too large' }, 413)
     }
   } else if (!message) {
-    return json({ error: 'Нужно передать audio или text' }, 400)
+    return json({ error: 'Either audio or text is required' }, 400)
   }
 
   const content: Interactions.Content[] = []
@@ -89,6 +89,6 @@ export async function POST(request: Request) {
     return json(parseCommand(interaction.steps))
   } catch (error) {
     console.error('Gemini request failed:', error)
-    return json({ error: 'Не удалось получить ответ модели' }, 502)
+    return json({ error: 'Failed to get a response from the model' }, 502)
   }
 }

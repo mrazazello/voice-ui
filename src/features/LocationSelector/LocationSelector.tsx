@@ -14,7 +14,7 @@ export const LocationSelector = observer(function LocationSelector() {
       options={vm.options}
       value={vm.location}
       onChange={vm.setLocation}
-      placeholder="Выберите локацию"
+      placeholder="Select location"
     />
   )
 })

@@ -4,7 +4,7 @@ import { Dialog } from '../../ui/Dialog/Dialog'
 import { DocListViewModel } from './DocListViewModel'
 import './DocList.css'
 
-const formatDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('ru-RU')
+const formatDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB')
 
 // Кнопка «Список документов» и дравер справа с таблицей
 export const DocList = observer(function DocList() {
@@ -15,22 +15,22 @@ export const DocList = observer(function DocList() {
   return (
     <>
       <button type="button" className="button" onClick={vm.open}>
-        Список документов
+        Document list
       </button>
 
       <Dialog
         open={vm.isOpen}
         onClose={vm.close}
-        title="Документы"
+        title="Documents"
         variant="drawer"
       >
         <div className="table-scroll">
           <table className="documents-table">
             <thead>
               <tr>
-                <th>Дата</th>
-                <th>Заголовок</th>
-                <th>Краткое описание</th>
+                <th>Date</th>
+                <th>Title</th>
+                <th>Summary</th>
               </tr>
             </thead>
             <tbody>

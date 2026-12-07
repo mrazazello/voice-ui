@@ -18,18 +18,18 @@ export const DocCreate = observer(function DocCreate() {
   return (
     <>
       <button type="button" className="button primary" onClick={() => vm.open()}>
-        Создать документ
+        Create document
       </button>
 
       <Dialog
         open={vm.isOpen}
         onClose={vm.close}
-        title="Новый документ"
+        title="New document"
         variant="modal"
       >
         <form className="document-form" onSubmit={handleSave}>
           <label className="field">
-            <span className="field-label">Заголовок</span>
+            <span className="field-label">Title</span>
             <input
               type="text"
               value={vm.draft.title}
@@ -38,7 +38,7 @@ export const DocCreate = observer(function DocCreate() {
             />
           </label>
           <label className="field">
-            <span className="field-label">Дата</span>
+            <span className="field-label">Date</span>
             <input
               type="date"
               value={vm.draft.date}
@@ -46,7 +46,7 @@ export const DocCreate = observer(function DocCreate() {
             />
           </label>
           <label className="field">
-            <span className="field-label">Описание</span>
+            <span className="field-label">Description</span>
             <textarea
               rows={4}
               value={vm.draft.description}
@@ -54,7 +54,7 @@ export const DocCreate = observer(function DocCreate() {
             />
           </label>
           <button type="submit" className="button primary" disabled={!vm.canSave}>
-            Сохранить
+            Save
           </button>
         </form>
       </Dialog>

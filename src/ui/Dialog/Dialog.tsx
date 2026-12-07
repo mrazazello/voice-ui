@@ -22,7 +22,7 @@ export function Dialog({ open, onClose, title, variant, children }: Props) {
         <RadixDialog.Content className={`dialog ${variant}`} aria-describedby={undefined}>
           <header className="dialog-header">
             <RadixDialog.Title className="dialog-title">{title}</RadixDialog.Title>
-            <RadixDialog.Close className="dialog-close" aria-label="Закрыть">
+            <RadixDialog.Close className="dialog-close" aria-label="Close">
               ×
             </RadixDialog.Close>
           </header>

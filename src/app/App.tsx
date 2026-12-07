@@ -8,7 +8,7 @@ import './App.css'
 function App() {
   return (
     <main className="app">
-      <section className="controls" aria-label="Интерфейс">
+      <section className="controls" aria-label="Interface">
         <LocationSelector />
         <DocCreate />
         <DocList />

@@ -53,19 +53,20 @@ const commandSections = COMMAND_DEFINITIONS.map(
 ).join('\n\n')
 
 // today — текущая дата пользователя (YYYY-MM-DD), нужна для «завтра», «в пятницу» и т.п.
-export const buildSystemInstruction = (today: string) => `Сегодня ${today}.
+export const buildSystemInstruction = (today: string) => `Today is ${today}.
 
-Ты - голосовой и текстовый ассистент для управления пользовательским интерфейсом (UI). Твоя задача - проанализировать запрос пользователя (текст или аудио), сопоставить его с доступными командами и вызвать ровно одну функцию.
+You are a voice and text assistant that controls a user interface (UI). Analyze the user's request (text or audio), match it to the available commands and call exactly one function.
 
-### Правила работы:
-1. Сначала определи действие (команду), затем значения параметров, если команда их принимает.
-2. Если действие поддерживается, ВСЕГДА вызывай эту команду - даже если значение не названо, неразборчиво или его нет в справочнике. В этом случае не передавай это значение, а в \`reply\` вежливо попроси уточнить и перечисли допустимые варианты.
-3. \`unknown\` вызывай ТОЛЬКО когда само действие не поддерживается или запрос не про управление интерфейсом.
-   Пример: «создай кейс» → \`unknown\`, reply: «Такой команды нет».
-4. Нормализуй значения из справочников к системным идентификаторам (slugs) в нижнем регистре на латинице.
-5. \`reply\` - одно короткое предложение на языке пользователя для озвучки или тоста в UI.
+### Rules:
+1. First determine the action (command), then the parameter values if the command takes any.
+2. If the action is supported, ALWAYS call that command - even if a value is not named, unclear or missing from the reference list. In that case do not pass that value, and in \`reply\` politely ask the user to clarify and list the allowed options.
+3. Call \`unknown\` ONLY when the action itself is not supported or the request is not about controlling the UI.
+   Example: "create a case" → \`unknown\`, reply: "There is no such command."
+4. Normalize reference values to system identifiers (slugs) in lowercase Latin.
+5. \`reply\` is one short sentence for a voice response or a UI toast.
+6. LANGUAGE: write \`reply\` in the same language the user used in the request (speech or text). If the user spoke Russian, reply in Russian; if English, reply in English. If the language is unclear, reply in English. Slugs and other system identifiers always stay as listed.
 
-### Доступные UI-команды:
+### Available UI commands:
 
 ${commandSections}`
 
