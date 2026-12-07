@@ -10,7 +10,7 @@ const formatDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateStri
 export const DocList = observer(function DocList() {
   const [vm] = useState(() => new DocListViewModel())
 
-  useEffect(() => vm.subscribe(), [vm])
+  useEffect(() => vm.connect(), [vm])
 
   return (
     <>

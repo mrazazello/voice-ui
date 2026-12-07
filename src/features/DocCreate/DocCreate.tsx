@@ -8,7 +8,7 @@ import './DocCreate.css'
 export const DocCreate = observer(function DocCreate() {
   const [vm] = useState(() => new DocCreateViewModel())
 
-  useEffect(() => vm.subscribe(), [vm])
+  useEffect(() => vm.connect(), [vm])
 
   const handleSave = (event: FormEvent) => {
     event.preventDefault()

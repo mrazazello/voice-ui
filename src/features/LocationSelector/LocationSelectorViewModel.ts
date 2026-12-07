@@ -1,6 +1,7 @@
 import { makeAutoObservable } from 'mobx'
 import { commandBus } from '../commandBus'
-import { CHANGE_LOCATION } from './command'
+import { registerCommandTool } from '../webMcp'
+import { changeLocationCommand, CHANGE_LOCATION } from './command'
 import { isLocationSlug, LOCATIONS, type LocationSlug } from './locations'
 
 export class LocationSelectorViewModel {
@@ -18,11 +19,22 @@ export class LocationSelectorViewModel {
     this.location = isLocationSlug(slug) ? slug : null
   }
 
-  // Подписка на голосовые команды; возвращает функцию отписки
-  subscribe() {
-    return commandBus.subscribe(CHANGE_LOCATION, ({ param }) => {
-      // Без города выбирать нечего — пользователя уже попросили уточнить
-      if (param) this.setLocation(param)
-    })
+  // Подключает фичу к командам: подписка на шину и инструмент в WebMCP
+  // для внешних агентов. Возвращает функцию отключения — для useEffect
+  connect() {
+    const webMcp = new AbortController()
+    registerCommandTool(changeLocationCommand, webMcp.signal)
+
+    const unsubscribers = [
+      commandBus.subscribe(CHANGE_LOCATION, ({ param }) => {
+        // Без города выбирать нечего — пользователя уже попросили уточнить
+        if (param) this.setLocation(param)
+      }),
+    ]
+    return () => {
+      webMcp.abort()
+      unsubscribers.forEach((unsubscribe) => unsubscribe())
+    }
   }
+
 }

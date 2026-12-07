@@ -2,7 +2,8 @@ import { makeAutoObservable } from 'mobx'
 import { toIsoDate } from '../../../shared/dates'
 import { notify } from '../../lib/notify'
 import { commandBus } from '../commandBus'
-import { CREATE_DOCUMENT } from './command'
+import { registerCommandTool } from '../webMcp'
+import { createDocumentCommand, CREATE_DOCUMENT } from './command'
 
 export type DocumentDraft = { title: string; date: string; description: string }
 
@@ -47,8 +48,12 @@ export class DocCreateViewModel {
     this.isOpen = false
   }
 
-  // Подписка на голосовые команды; возвращает функцию отписки
-  subscribe() {
+  // Подключает фичу к командам: подписка на шину и инструмент в WebMCP
+  // для внешних агентов. Возвращает функцию отключения — для useEffect
+  connect() {
+    const webMcp = new AbortController()
+    registerCommandTool(createDocumentCommand, webMcp.signal)
+
     const unsubscribers = [
       commandBus.subscribe(CREATE_DOCUMENT, ({ title, date, description }) =>
         this.open({ title, date, description }),
@@ -58,6 +63,10 @@ export class DocCreateViewModel {
         if (command !== CREATE_DOCUMENT) this.close()
       }),
     ]
-    return () => unsubscribers.forEach((unsubscribe) => unsubscribe())
+    return () => {
+      webMcp.abort()
+      unsubscribers.forEach((unsubscribe) => unsubscribe())
+    }
   }
+
 }

@@ -7,7 +7,7 @@ import { LocationSelectorViewModel } from './LocationSelectorViewModel'
 export const LocationSelector = observer(function LocationSelector() {
   const [vm] = useState(() => new LocationSelectorViewModel())
 
-  useEffect(() => vm.subscribe(), [vm])
+  useEffect(() => vm.connect(), [vm])
 
   return (
     <Selector
